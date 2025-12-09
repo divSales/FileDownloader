@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>File Downloader</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+            max-width: 600px;
+            width: 100%;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 500;
+            font-size: 14px;
+        }
+
+        input, textarea {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+            font-family: 'Courier New', monospace;
+        }
+
+        input:focus, textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .status {
+            margin-top: 20px;
+            padding: 12px 16px;
+            border-radius: 8px;
+            font-size: 14px;
+            display: none;
+        }
+
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+            display: block;
+        }
+
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+            display: block;
+        }
+
+        .status.info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+            display: block;
+        }
+
+        .example {
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 6px;
+            font-size: 12px;
+            color: #666;
+            font-family: 'Courier New', monospace;
+            margin-top: 8px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📥 File Downloader</h1>
+        <p class="subtitle">Download files from Testify Salescode</p>
+
+        <div class="form-group">
+            <label for="token">Bearer Token:</label>
+            <textarea id="token" placeholder="Paste your bearer token here..."></textarea>
+        </div>
+
+        <div class="form-group">
+            <label for="key">File Key:</label>
+            <input type="text" id="key" placeholder="qa-backend/reports/scenario-xxxxx.zip">
+            <div class="example">Example: qa-backend/reports/scenario-3f7XX5e8-95c8-XXfe-be4c-69fXX28f967e.zip</div>
+        </div>
+
+        <button id="downloadBtn" onclick="downloadFile()">Download File</button>
+
+        <div id="status" class="status"></div>
+    </div>
+
+    <script>
+        async function downloadFile() {
+            const token = document.getElementById('token').value.trim();
+            const key = document.getElementById('key').value.trim();
+            const statusDiv = document.getElementById('status');
+            const btn = document.getElementById('downloadBtn');
+
+            // Validation
+            if (!token) {
+                showStatus('Please enter a bearer token', 'error');
+                return;
+            }
+
+            if (!key) {
+                showStatus('Please enter a file key', 'error');
+                return;
+            }
+
+            // Disable button and show loading
+            btn.disabled = true;
+            btn.textContent = 'Downloading...';
+            showStatus('Requesting file...', 'info');
+
+            try {
+                console.log('=== REQUEST START ===');
+                console.log('Key:', key);
+                console.log('Token length:', token.length);
+                console.log('Token preview:', token.substring(0, 20) + '...');
+                
+                const response = await fetch('https://qa-backend.salescode.ai/api/v1/readFile', {
+                    method: 'POST',
+                    headers: {
+                        'accept': 'application/json, text/plain, */*',
+                        'authorization': `Bearer ${token}`,
+                        'content-type': 'application/json',
+                    },
+                    body: JSON.stringify({ key: key })
+                });
+
+                console.log('Response status:', response.status);
+                console.log('Response OK:', response.ok);
+                console.log('Response type:', response.type);
+                console.log('Response headers:', [...response.headers.entries()]);
+                console.log('=== REQUEST END ===');
+
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    console.error('Error response body:', errorText);
+                    throw new Error(`HTTP ${response.status}: ${errorText || response.statusText}`);
+                }
+
+                // Get content type to determine how to handle response
+                const contentType = response.headers.get('content-type');
+                console.log('Content-Type:', contentType);
+
+                // Get the blob from response
+                const blob = await response.blob();
+                
+                // Extract filename from key
+                const filename = key.split('/').pop() || 'download';
+
+                // Create download link
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                
+                // Cleanup
+                window.URL.revokeObjectURL(url);
+                document.body.removeChild(a);
+
+                showStatus(`✓ File "${filename}" downloaded successfully!`, 'success');
+            } catch (error) {
+                showStatus(`Error: ${error.message}`, 'error');
+                console.error('Download error:', error);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Download File';
+            }
+        }
+
+        function showStatus(message, type) {
+            const statusDiv = document.getElementById('status');
+            statusDiv.textContent = message;
+            statusDiv.className = `status ${type}`;
+        }
+
+        // Allow Enter key in key input to trigger download
+        document.getElementById('key').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                downloadFile();
+            }
+        });
+    </script>
+</body>
+</html>
